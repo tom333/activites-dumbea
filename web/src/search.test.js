@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildIndex, matchLieux, parseQuery, publicMatch, search } from './search.js'
+import { buildIndex, matchLieux, mergeCommunes, parseQuery, publicMatch, search } from './search.js'
 
 describe('parseQuery', () => {
   it('extrait activité, âge et public', () => {
@@ -74,5 +74,25 @@ describe('matchLieux', () => {
   })
   it('sans terme', () => {
     expect(matchLieux(lieux, parseQuery('5 ans'))).toEqual([])
+  })
+})
+
+describe('mergeCommunes', () => {
+  it('dédoublonne une association listée par deux mairies', () => {
+    const dumbea = {
+      genres: { culture: 'Culture' },
+      associations: [{ id: 'W1', nom: 'Te Mono Roa', statut: 'confirmee', commune: 'dumbea' }],
+      equipements: [{ id: 'es-1' }],
+    }
+    const montDore = {
+      associations: [
+        { id: 'W1', nom: 'Te Mono Roa', statut: 'recente', commune: 'mont-dore' },
+        { id: 'W2', nom: 'Archerie', statut: 'confirmee', commune: 'mont-dore' },
+      ],
+      equipements: [{ id: 'es-2' }],
+    }
+    const m = mergeCommunes([montDore, dumbea])
+    expect(m.associations.map((a) => [a.id, a.commune])).toEqual([['W2', 'mont-dore'], ['W1', 'dumbea']])
+    expect(m.equipements.map((l) => l.id)).toEqual(['es-2', 'es-1'])
   })
 })

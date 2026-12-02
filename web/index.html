@@ -5,14 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#0b5f5a" />
     <link rel="icon" href="data:," />
-    <title>Activités à Dumbéa — associations et lieux de pratique</title>
-    <meta name="description" content="Trouver une activité à Dumbéa : associations, clubs et lieux de pratique sur une carte, par activité et par âge." />
+    <title>Activités à Dumbéa, au Mont-Dore et à Nouméa — associations et lieux de pratique</title>
+    <meta name="description" content="Trouver une activité à Dumbéa, au Mont-Dore ou à Nouméa : associations, clubs et lieux de pratique sur une carte, par activité et par âge." />
   </head>
   <body data-view="liste">
     <a class="skip-link" href="#results">Aller aux résultats</a>
 
     <header class="top">
-      <h1>Activités à Dumbéa</h1>
+      <h1 id="titre">Activités à Dumbéa</h1>
       <div class="search-row">
         <form id="search-form" class="search" role="search">
           <label class="visually-hidden" for="q">Rechercher une activité, un public, un âge</label>
@@ -31,6 +31,8 @@
 
     <main class="layout">
       <section class="panel" aria-label="Résultats">
+        <div id="villes" class="villes chips" role="group" aria-label="Villes"></div>
+        <p id="villes-note" class="hint" hidden></p>
         <div id="filters-scrim" class="scrim" hidden></div>
         <section id="filters" class="filters" aria-labelledby="filters-title">
           <div class="sheet-head">
@@ -56,6 +58,10 @@
               <input id="localisees" type="checkbox" />
               <span>Seulement celles placées sur la carte</span>
             </label>
+            <label class="check">
+              <input id="zone" type="checkbox" />
+              <span>Seulement la zone visible de la carte</span>
+            </label>
           </div>
           <div class="sheet-foot">
             <button id="filters-reset" class="btn btn--ghost" type="button">Réinitialiser</button>
@@ -74,10 +80,13 @@
         <footer class="about">
           <p>
             Sources : <a href="https://data.gouv.nc/explore/dataset/rna-nc/" target="_blank" rel="noopener">Répertoire national des associations</a>,
-            <a href="https://www.ville-dumbea.nc/annuaire-des-associations" target="_blank" rel="noopener">annuaire de la Ville de Dumbéa</a>,
+            annuaires des associations de <a href="https://www.ville-dumbea.nc/annuaire-des-associations" target="_blank" rel="noopener">Dumbéa</a>
+            et du <a href="https://www.mont-dore.nc/annuaire" target="_blank" rel="noopener">Mont-Dore</a>,
             <a href="https://annuaire-entreprises.gouv.nc" target="_blank" rel="noopener">Annuaire des entreprises (RIDET)</a>,
             <a href="https://equipements.sports.gouv.fr" target="_blank" rel="noopener">Data ES (équipements sportifs)</a>,
-            <a href="https://www.ville-dumbea.nc/sites/default/files/datocms/1685579402-carte-infras-sportives-2022.jpg" target="_blank" rel="noopener">carte des infrastructures sportives de la Ville (2022)</a>,
+            équipements sportifs municipaux de <a href="https://www.ville-dumbea.nc/sites/default/files/datocms/1685579402-carte-infras-sportives-2022.jpg" target="_blank" rel="noopener">Dumbéa</a>,
+            du <a href="https://www.mont-dore.nc/sports-et-loisirs" target="_blank" rel="noopener">Mont-Dore</a>
+            et de <a href="https://www.noumea.nc/noumea-dynamique/sport/equipements-sportifs-municipaux" target="_blank" rel="noopener">Nouméa</a>,
             <a href="https://localisation.gouv.nc/api/openapi" target="_blank" rel="noopener">API Localisation NC</a>,
             fond de carte © OpenStreetMap. <span id="generated"></span>
           </p>

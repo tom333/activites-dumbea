@@ -13,7 +13,6 @@ from difflib import SequenceMatcher
 
 from .clean import fix_text, norm
 
-DUMBEA = "98805"
 STOP = {
     "association",
     "asso",
@@ -65,8 +64,9 @@ def rna_titre(r: dict) -> str:
 
 
 class Matcher:
-    def __init__(self, rna: list[dict]):
+    def __init__(self, rna: list[dict], code_commune: str | None = None):
         self.rna = rna
+        self.code_commune = code_commune
         self.toks = [tokens(rna_titre(r)) for r in rna]
         df = Counter(t for ts in self.toks for t in ts)
         self.idf = defaultdict(
@@ -94,8 +94,8 @@ class Matcher:
         # Avec et sans parenthèse finale : « ASD Basket-ball (ASD Basket-ball) »
         sans_parenthese = re.sub(r"\s*\([^)]*\)\s*$", "", nom)
         s = max(self._score_nom(nom, i), self._score_nom(sans_parenthese, i))
-        if self.rna[i].get("com_code_asso") == DUMBEA:
-            s += 0.05  # à score proche, préférer une association domiciliée à Dumbéa
+        if self.code_commune and self.rna[i].get("com_code_asso") == self.code_commune:
+            s += 0.05  # à score proche, préférer une association domiciliée dans la commune
         return s
 
     def best(self, nom: str) -> tuple[dict | None, float]:
@@ -111,6 +111,7 @@ def match_annuaire(
     rna: list[dict],
     corrections: dict[str, str] | None = None,
     seuil: float = SEUIL,
+    code_commune: str | None = None,
 ) -> dict[int, tuple[dict, float]]:
     """Index fiche annuaire -> (fiche RNA, score) pour les rapprochements >= seuil.
 
@@ -118,7 +119,7 @@ def match_annuaire(
     """
     corrections = corrections or {}
     par_id = {r["id"]: r for r in rna}
-    m = Matcher(rna)
+    m = Matcher(rna, code_commune)
     out = {}
     for i, e in enumerate(annuaire):
         if e["nom"] in corrections:

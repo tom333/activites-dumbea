@@ -1,4 +1,4 @@
-from asso.equipements import installations
+from asso.equipements import installations, parse_sites_noumea
 
 EQUIPS = [
     {
@@ -33,9 +33,53 @@ def test_installations():
     assert {"basket", "judo", "danse", "ori tahiti"} <= set(auteuil["activites"])
     assert "cultures du Pacifique" not in auteuil["activites"]
     assert auteuil["complexe"] == "Complexe sportif d'Auteuil"
-    assert auteuil["sources"] == ["data-es", "carte-mairie-2022"]
+    assert auteuil["sources"] == ["data-es", "mairie"]
     assert lieux["es-I2"]["activites"] == [
         "football"
     ]  # « Rivière » n'ajoute pas « environnement »
     assert lieux["es-I2"]["acces_libre"] is True
     assert lieux["mairie-x"]["lat"] == -22.2
+
+
+SITES_HTML = """
+<dl class="ckeditor-accordion">
+  <dt>Boulodromes</dt>
+  <dd><ul>
+    <li>Boulodrome du Ouen Toro – 153, promenade Roger-Laroque (Val-Plaisance)</li>
+    <li>4 aires de workout sont réparties le long de la Promenade (Val-Plaisance)</li>
+  </ul></dd>
+  <dt>Workout</dt>
+  <dd><ul><li>Aire de workout – Suzanne-Tessier – 71, rue Varin (Logicoop)</li></ul></dd>
+</dl>
+"""
+
+
+def test_parse_sites_noumea():
+    sites = parse_sites_noumea(SITES_HTML)
+    assert sites == [
+        {"categorie": "Boulodromes", "nom": "Boulodrome du Ouen Toro",
+         "adresse": "153, promenade Roger-Laroque", "quartier": "Val-Plaisance"},
+        {"categorie": "Workout", "nom": "Aire de workout – Suzanne-Tessier",
+         "adresse": "71, rue Varin", "quartier": "Logicoop"},
+    ]  # fmt: skip
+
+
+def test_sites_municipaux_dedoublonnes():
+    proche = {
+        "categorie": "Salle",
+        "nom": "Doublon",
+        "adresse": "x",
+        "lat": -22.2101,
+        "lon": 166.4701,
+    }
+    loin = {
+        "categorie": "Boulodromes",
+        "nom": "Boulodrome X",
+        "adresse": "y",
+        "lat": -22.30,
+        "lon": 166.45,
+    }
+    lieux = {i["nom"]: i for i in installations(EQUIPS[:1], [], [proche, loin])}  # fmt: skip
+    assert "Doublon" not in lieux
+    assert lieux["Boulodrome X"]["activites"] == ["pétanque"]
+    assert lieux["Boulodrome X"]["sources"] == ["ville"]

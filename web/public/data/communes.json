@@ -1,0 +1,41 @@
+[
+ {
+  "slug": "dumbea",
+  "nom": "Dumbéa",
+  "centre": [
+   -22.18,
+   166.45
+  ],
+  "zoom": 12,
+  "annuaire": "https://www.ville-dumbea.nc/annuaire-des-associations",
+  "actives": 591,
+  "lieux": 39,
+  "genere_le": "2026-12-02"
+ },
+ {
+  "slug": "mont-dore",
+  "nom": "Le Mont-Dore",
+  "centre": [
+   -22.24,
+   166.56
+  ],
+  "zoom": 12,
+  "annuaire": "https://www.mont-dore.nc/annuaire",
+  "actives": 323,
+  "lieux": 40,
+  "genere_le": "2026-12-02"
+ },
+ {
+  "slug": "noumea",
+  "nom": "Nouméa",
+  "centre": [
+   -22.265,
+   166.455
+  ],
+  "zoom": 13,
+  "annuaire": null,
+  "actives": 1435,
+  "lieux": 112,
+  "genere_le": "2026-12-02"
+ }
+]

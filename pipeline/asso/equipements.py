@@ -1,19 +1,23 @@
-"""Lieux de pratique : installations sportives de Dumbéa.
+"""Lieux de pratique : installations sportives d'une commune.
 
 Sources :
 - Data ES (ministère chargé des Sports) : installations, équipements, activités possibles ;
-- carte « Les infrastructures et leurs activités » de la Ville (2022), transcrite dans
-  data/ref/lieux_activites_mairie.csv : activités réellement proposées par complexe.
+- documents des mairies transcrits dans data/ref/<commune>/lieux_activites.csv : activités
+  réellement proposées par complexe (Dumbéa : carte 2022 ; Mont-Dore : page Sports et loisirs) ;
+- liste municipale des sites sportifs (Nouméa), pour les sites absents de Data ES.
 
 Aucune source ne dit quel club utilise quelle salle : on n'invente pas ce lien.
 """
 
+import math
 import re
 from collections import defaultdict
+from pathlib import Path
+
+from bs4 import BeautifulSoup
 
 from . import classify
 from .clean import fix_text, norm
-from .sources import REF
 
 # Étiquettes non sportives déclenchées par des noms de lieux (« Rivière », « parcours de santé »).
 HORS_SPORT = {"environnement", "santé", "cultures du Pacifique"}
@@ -29,17 +33,54 @@ def _activites(*textes: str) -> list[str]:
     ]
 
 
-def load_carte_mairie() -> list[dict]:
-    lignes = (
-        (REF / "lieux_activites_mairie.csv").read_text(encoding="utf-8").splitlines()
-    )
+DOUBLON_M = (
+    150  # un site municipal à moins de 150 m d'une installation Data ES est un doublon
+)
+
+
+def load_carte_mairie(fichier: Path) -> list[dict]:
+    if not fichier.exists():
+        return []
+    lignes = fichier.read_text(encoding="utf-8").splitlines()
     cles = lignes[0].split(";")
     return [
         dict(zip(cles, ligne.split(";"), strict=True)) for ligne in lignes[1:] if ligne
     ]
 
 
-def installations(equipements: list[dict], carte_mairie: list[dict]) -> list[dict]:
+def parse_sites_noumea(html: str) -> list[dict]:
+    """Liste « catégorie > Nom – adresse (Quartier) » de la page de la Ville de Nouméa."""
+    sites = []
+    soup = BeautifulSoup(html, "html.parser")
+    for dt in soup.select("dl.ckeditor-accordion > dt"):
+        categorie = dt.get_text(" ", strip=True)
+        dd = dt.find_next_sibling("dd")
+        for li in dd.find_all("li") if dd else []:
+            texte = re.sub(r"\s+", " ", li.get_text(" ", strip=True))
+            m = re.match(r"(.+?)\s*\(([^()]+)\)\s*$", texte)
+            corps, quartier = (m.group(1), m.group(2)) if m else (texte, None)
+            parts = re.split(r"\s[–-]\s", corps)
+            if len(parts) < 2:
+                continue  # « 4 aires de workout sont réparties le long de… »
+            sites.append(
+                {
+                    "categorie": categorie,
+                    "nom": " – ".join(parts[:-1]).strip(),
+                    "adresse": parts[-1].strip(),
+                    "quartier": quartier,
+                }
+            )
+    return sites
+
+
+def _distance_m(a: dict, b: dict) -> float:
+    return math.hypot((a["lon"] - b["lon"]) * 103_000, (a["lat"] - b["lat"]) * 111_000)
+
+
+def installations(
+    equipements: list[dict], carte_mairie: list[dict], sites: list[dict] = ()
+) -> list[dict]:
+    """`sites` : sites municipaux déjà géocodés (lat, lon), ajoutés s'ils manquent à Data ES."""
     groupes = defaultdict(list)
     for e in equipements:
         if not _true(e.get("inst_hs_bool")) and e.get("equip_coordonnees"):
@@ -78,7 +119,23 @@ def installations(equipements: list[dict], carte_mairie: list[dict]) -> list[dic
             }
         lieu["activites_mairie"] = [a.strip() for a in ligne["activites"].split(",")]
         lieu["complexe"] = ligne["lieu_carte_mairie"]
-        lieu["sources"].append("carte-mairie-2022")
+        lieu["sources"].append("mairie")
+
+    for i, site in enumerate(sites):
+        if any(_distance_m(site, lieu) < DOUBLON_M for lieu in lieux.values()):
+            continue
+        lieux[f"ville-{i}"] = {
+            "id": f"ville-{i}",
+            "nom": site["nom"],
+            "adresse": ", ".join(
+                x for x in (site["adresse"], site.get("quartier")) if x
+            ),
+            "lat": site["lat"],
+            "lon": site["lon"],
+            "types": [site["categorie"]],
+            "_texte": f"{site['categorie']} {site['nom']}",
+            "sources": ["ville"],
+        }
 
     out = []
     for lieu in lieux.values():

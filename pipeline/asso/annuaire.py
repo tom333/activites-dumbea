@@ -87,3 +87,52 @@ def parse_page(html: str, categorie: str) -> list[dict]:
 
 def parse_annuaire(pages: dict[str, str]) -> list[dict]:
     return [e for categorie, html in pages.items() for e in parse_page(html, categorie)]
+
+
+# --- Mont-Dore -----------------------------------------------------------------------
+# Annuaire Drupal (https://www.mont-dore.nc/annuaire) : une carte `.views-row` par fiche,
+# avec nom (h3), adresse, téléphones, liens, et des étiquettes « # Associations »,
+# « # Sports et loisirs »… Il mélange associations, entreprises et services : on ne garde
+# que les fiches étiquetées « Associations ».
+
+
+def _parse_carte_mont_dore(row: Tag) -> dict | None:
+    tags = [
+        _text(t).lstrip("#").strip()
+        for t in row.select(".me-4")
+        if _text(t).startswith("#")
+    ]
+    h3 = row.find("h3")
+    if "Associations" not in tags or not h3:
+        return None
+    themes = [t for t in tags if t != "Associations"]
+    links = [a.get("href", "") for a in row.find_all("a")]
+    adresse = row.select_one(".p-herite-0")
+    return {
+        "nom": _text(h3),
+        "description": ", ".join(themes) or None,
+        "categorie": themes[0] if themes else None,
+        "rubrique": None,
+        "tels": [
+            re.sub(r"\D", "", h.removeprefix("tel:"))
+            for h in links
+            if h.startswith("tel:")
+        ],
+        "emails": [
+            h.removeprefix("mailto:").strip() for h in links if h.startswith("mailto:")
+        ],
+        "facebook": next((h for h in links if "facebook.com" in h), None),
+        "site": next(
+            (h for h in links if h.startswith("http") and "facebook.com" not in h), None
+        ),
+        "adresse": _text(adresse) if adresse else None,
+    }
+
+
+def parse_mont_dore(pages: list[str]) -> list[dict]:
+    out = []
+    for html in pages:
+        for row in BeautifulSoup(html, "html.parser").select(".views-row"):
+            if entry := _parse_carte_mont_dore(row):
+                out.append(entry)
+    return out

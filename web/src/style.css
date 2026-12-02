@@ -165,6 +165,10 @@ legend { font-weight: 700; margin-bottom: 8px; }
 .chip--example { color: var(--primary); font-weight: 700; }
 .chip--example:hover { background: var(--tag-bg); }
 
+.villes { margin-bottom: 8px; }
+.chip--ville { --c: var(--primary); font-weight: 700; }
+.chip--ville .icon { width: 16px; height: 16px; }
+#villes-note { margin: 4px 0 8px; }
 .examples { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 8px; }
 .examples[hidden] { display: none; }
 .examples__label { margin: 0; color: var(--muted); width: 100%; }

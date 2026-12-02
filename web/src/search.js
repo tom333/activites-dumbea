@@ -171,3 +171,25 @@ export function matchLieux(lieux, { terms }) {
     return rxs.some((rx) => rx.test(hay))
   })
 }
+
+const RANG_STATUT = { confirmee: 0, recente: 1, ancienne: 2 }
+
+/**
+ * Fusionne les données de plusieurs communes. Une association listée par deux mairies
+ * (même id RNA) n'apparaît qu'une fois : on garde la fiche au meilleur statut.
+ */
+export function mergeCommunes(datasets) {
+  const assos = new Map()
+  const lieux = new Map()
+  for (const d of datasets) {
+    for (const a of d.associations) {
+      const prev = assos.get(a.id)
+      if (!prev || RANG_STATUT[a.statut] < RANG_STATUT[prev.statut]) assos.set(a.id, a)
+    }
+    for (const l of d.equipements || []) lieux.set(l.id, l)
+  }
+  const associations = [...assos.values()].sort(
+    (a, b) => RANG_STATUT[a.statut] - RANG_STATUT[b.statut] || a.nom.localeCompare(b.nom, 'fr'),
+  )
+  return { associations, equipements: [...lieux.values()], genres: datasets[0]?.genres || {} }
+}

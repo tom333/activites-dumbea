@@ -1,7 +1,8 @@
 from asso import classify
-from asso.annuaire import parse_page
-from asso.build import joli_nom
+from asso.annuaire import parse_mont_dore, parse_page
+from asso.build import adresse_rna, joli_nom
 from asso.clean import fix_text, norm
+from asso.communes import COMMUNES
 from asso.match import tokens
 
 PAGE = """
@@ -76,3 +77,44 @@ def test_tokens_ape():
 def test_joli_nom():
     assert joli_nom('" DUMBEA CLUB D\'ECHECS "') == "Dumbea Club d'Echecs"
     assert joli_nom("Déjà Bien Écrit") == "Déjà Bien Écrit"
+
+
+MONT_DORE_HTML = """
+<div class="views-row"><div class="card">
+  <h3>Archerie Club du Mont-Dore</h3>
+  <div class="p-herite-0"><p>Complexe sportif de Boulari</p><p>Le Mont-Dore</p></div>
+  <a href="tel:433029">43 30 29</a>
+  <div class="me-4"># Associations</div><div class="me-4"># Sports et loisirs</div>
+  <a href="mailto:arc@example.nc">Envoyer un mail</a>
+</div></div>
+<div class="views-row"><div class="card">
+  <h3>Garage X</h3><div class="me-4"># Entreprises</div>
+</div></div>
+"""
+
+
+def test_parse_mont_dore():
+    (e,) = parse_mont_dore([MONT_DORE_HTML])
+    assert e["nom"] == "Archerie Club du Mont-Dore"
+    assert e["categorie"] == "Sports et loisirs"
+    assert e["tels"] == ["433029"] and e["emails"] == ["arc@example.nc"]
+    assert e["adresse"] == "Complexe sportif de Boulari Le Mont-Dore"
+    assert classify.genre(e["categorie"], e["rubrique"], []) == "sport"
+
+
+def test_commune_contient():
+    dumbea, mont_dore, noumea = COMMUNES
+    assert dumbea.contient({"com_code_asso": "98805"})
+    assert not dumbea.contient({"com_code_asso": "98818", "com_name_asso": "Dumbéa"})
+    assert mont_dore.contient({"com_name_asso": "Le Mont-Dore"})
+    assert mont_dore.contient({"com_name_asso": "MONT DORE"})
+    assert noumea.contient({"com_name_asso": "Nouméa-Cédex"})
+
+
+def test_adresse_sans_nom_de_particulier():
+    r = {"street_number_asso": "630", "street_type_asso": "rue",
+         "street_name_asso": "Yves Prigent Chez Mme Mélanie X"}  # fmt: skip
+    assert adresse_rna(r) == "630 rue Yves Prigent"
+    assert adresse_rna(
+        {"street_name_asso": "30 av. d'Auteuil C/o Centre de Secours"}
+    ) == ("30 av. d'Auteuil C/o Centre de Secours")

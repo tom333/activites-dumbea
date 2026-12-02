@@ -59,7 +59,7 @@ def load_rna(refresh: bool = False) -> list[dict]:
 
 
 def load_annuaire_pages(refresh: bool = False) -> dict[str, str]:
-    """HTML des pages de l'annuaire municipal, indexé par catégorie mairie."""
+    """HTML des pages de l'annuaire municipal de Dumbéa, indexé par catégorie mairie."""
     pages = {}
     for slug, categorie in ANNUAIRE_PAGES.items():
         dest = RAW / "annuaire" / f"{slug}.html"
@@ -69,6 +69,37 @@ def load_annuaire_pages(refresh: bool = False) -> dict[str, str]:
             time.sleep(1)  # politesse envers le site de la mairie
         pages[categorie] = dest.read_text(encoding="utf-8")
     return pages
+
+
+MONT_DORE_ANNUAIRE = "https://www.mont-dore.nc/annuaire"
+
+
+def load_annuaire_mont_dore(refresh: bool = False) -> list[str]:
+    """HTML des pages de l'annuaire du Mont-Dore (pagination Drupal ?page=0..N)."""
+    pages = []
+    for i in range(50):
+        dest = RAW / "annuaire-mont-dore" / f"page-{i}.html"
+        fetched = refresh or not dest.exists()
+        _download(MONT_DORE_ANNUAIRE, dest, refresh, params={"page": i})
+        if fetched:
+            time.sleep(1)
+        html = dest.read_text(encoding="utf-8")
+        if '<div class="views-row">' not in html:  # au-delà de la dernière page
+            break
+        pages.append(html)
+    return pages
+
+
+NOUMEA_SITES = (
+    "https://www.noumea.nc/noumea-dynamique/sport/equipements-sportifs-municipaux"
+)
+
+
+def load_sites_noumea(refresh: bool = False) -> str:
+    """Page « Les équipements sportifs municipaux » de la Ville de Nouméa."""
+    return _download(NOUMEA_SITES, RAW / "sites-noumea.html", refresh).read_text(
+        encoding="utf-8"
+    )
 
 
 def load_waldec() -> dict[str, str]:
@@ -114,12 +145,12 @@ def load_ridet(refresh: bool = False) -> list[dict]:
 DATA_ES = "https://equipements.sports.gouv.fr/api/explore/v2.1/catalog/datasets/data-es/exports/json"
 
 
-def load_equipements(refresh: bool = False) -> list[dict]:
-    """Équipements sportifs de Dumbéa (Data ES, ministère chargé des Sports)."""
+def load_equipements(code: str, refresh: bool = False) -> list[dict]:
+    """Équipements sportifs d'une commune (Data ES, ministère chargé des Sports)."""
     path = _download(
         DATA_ES,
-        RAW / "data-es-dumbea.json",
+        RAW / f"data-es-{code}.json",
         refresh,
-        params={"where": 'new_code="98805"'},
+        params={"where": f'new_code="{code}"'},
     )
     return json.loads(path.read_text(encoding="utf-8"))
